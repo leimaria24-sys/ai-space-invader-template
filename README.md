@@ -86,7 +86,8 @@ Fill in before submitting.
 
 | Number | Name | E-mail |
 |---|---|---|
-| | | |
+|114098|Maria Lei|marialei@ua.pt|
+|113498|Sebastião Filipe|sebastiaofiliepe04@ua.pt |
 | | | |
 | | | |
 
@@ -125,3 +126,51 @@ Fill in: describe the agent your group built. Keep each answer short and concret
 ```bash
 python3 -m agents.<your_agent>
 ```
+
+
+---
+
+## FAA — Project 2
+
+- **Topic:** Space Invaders (topic 2)
+- **Project in one line:** [ex.: agente heurístico com parâmetros otimizados por um algoritmo evolutivo]
+
+### Problem
+- **Game:** grelha 11 × 11; a nave está na linha de baixo (y = 0) e move-se uma casa para West ou East, ou dispara (cooldown de 0,5 s). Os aliens mergulham na direção da nave; um alien a mergulhar que toque na nave custa uma vida e repõe o score no último checkpoint. Limpar uma onda dá 100 pontos, cria um checkpoint e começa uma onda mais difícil.
+- **Observations:** a cada frame (30 fps) o agente recebe um estado com `player_x`, `lives`, `wave`, `score`, `game_over`, `aliens` (posição `x`, `y`, `is_diving`, `active`), `lasers` e `valid_actions`.
+- **Actions:** `move WEST`, `move EAST`, `shoot` ou nada (`None`).
+- **Goal:** maximizar o score e as ondas limpas, minimizando as vidas perdidas.
+- **Why this topic:** [ex.: o problema, as observações e as métricas estão bem definidos, o que permite focar o trabalho na conceção do agente e numa avaliação rigorosa.]
+
+### Methodology
+- **Metrics:** game score; waves cleared (`wave − 1` no fim do jogo); lives lost (`3 − lives` no fim do jogo).
+- **Baselines:** dummy agent do template (trivial, ações aleatórias) e [nome do agente scripted] (simples, regras escritas à mão).
+- **Seeds:** afinação nas seeds [0–19]; avaliação nas seeds [100–119], nunca usadas na afinação. Em cada jogo, o servidor e o agente usam a mesma seed.
+- **Spread:** média ± desvio padrão, mínimo e máximo em [20] seeds.
+- **Reproducibility check:** o dummy agent com a seed 42 foi corrido 3 vezes (servidor reiniciado e não reiniciado) e deu resultados idênticos (score 110, 1 onda limpa, 3 vidas perdidas, 853 estados recebidos). O servidor repete a mesma sequência de jogo para a mesma seed em cada jogo novo. Script: `testar_seed.py`.
+- **Environment:** Python 3.14.4 (Ubuntu em WSL); dependências em `pyproject.toml`; versões exatas em `requirements-lock.txt` (`ai-game-framework==1.3.1`, `numpy==2.5.5`, `websockets==17.4`).
+
+To reproduce:
+
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements-lock.txt
+    pip install -e .
+    python3 -m server.server --seed 42          # terminal 1
+    python3 testar_seed.py --seed 42            # terminal 2
+
+### Evaluation and Conclusion
+[tabela de resultados: média ± dp, min/max, para o dummy, o scripted e o nosso agente]
+
+[Figura 1 — diagrama da arquitetura do agente]
+[Figura 2 — comportamento do jogo]
+[Figura 3 — comparação com as baselines, com spread]
+[Figura 4 — learning curve / diagnóstico]
+
+[o que funciona e porquê; onde falha e porquê; impacto das escolhas; limitações; próximos passos]
+
+### Issues
+[bugs, exploits ou regras injustas encontradas no template: descrição, passos para reproduzir, seed]
+
+Open question: os aliens começam em x = 3.5 e x = 6.5, mas a nave só ocupa posições inteiras. Verificar se esses aliens podem ser atingidos.
+
