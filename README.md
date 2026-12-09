@@ -133,17 +133,21 @@ python3 -m agents.<your_agent>
 ## FAA — Project 2
 
 - **Topic:** Space Invaders (topic 2)
-- **Project in one line:** [ex.: agente heurístico com parâmetros otimizados por um algoritmo evolutivo]
+- **Project in one line:** agente heurístico para Space Invaders com parâmetros otimizados automaticamente, comparado com um agente aleatório e um agente scripted.
 
 ### Problem
 - **Game:** grelha 11 × 11; a nave está na linha de baixo (y = 0) e move-se uma casa para West ou East, ou dispara (cooldown de 0,5 s). Os aliens mergulham na direção da nave; um alien a mergulhar que toque na nave custa uma vida e repõe o score no último checkpoint. Limpar uma onda dá 100 pontos, cria um checkpoint e começa uma onda mais difícil.
 - **Observations:** a cada frame (30 fps) o agente recebe um estado com `player_x`, `lives`, `wave`, `score`, `game_over`, `aliens` (posição `x`, `y`, `is_diving`, `active`), `lasers` e `valid_actions`.
 - **Actions:** `move WEST`, `move EAST`, `shoot` ou nada (`None`).
 - **Goal:** maximizar o score e as ondas limpas, minimizando as vidas perdidas.
-- **Why this topic:** [ex.: o problema, as observações e as métricas estão bem definidos, o que permite focar o trabalho na conceção do agente e numa avaliação rigorosa.]
-
+- **Why this topic:** o problema, as observações e as métricas estão bem definidos e o jogo é reprodutível com uma seed, o que nos permite concentrar o trabalho na conceção do agente e numa avaliação rigorosa.
 ### Methodology
-- **Metrics:** game score; waves cleared (`wave − 1` no fim do jogo); lives lost (`3 − lives` no fim do jogo).
+- **Metrics:**
+  - **Game score** — é o objetivo do próprio jogo; junta aliens abatidos, o bónus de 100 pontos por onda e as penalizações (alien que chega ao fundo, regresso ao checkpoint ao perder uma vida).
+  - **Waves cleared** (`wave − 1`) — mede até onde o agente progride; como a dificuldade aumenta em cada onda, mais ondas significa sobreviver a condições mais difíceis.
+  - **Lives lost** (`3 − lives`) — mede a segurança do agente; o score sozinho esconde comportamentos arriscados, porque volta ao checkpoint quando se perde uma vida.
+  - **Steps survived** (métrica auxiliar) — número de estados até ao fim do jogo; mede quanto tempo o agente aguenta.
+- **Episode limit:** cada jogo termina no `game_over` ou ao fim de [3000] estados. Sem este limite, *lives lost* seria sempre 3, porque o jogo só acaba quando se perdem as 3 vidas.
 - **Baselines:** dummy agent do template (trivial, ações aleatórias) e [nome do agente scripted] (simples, regras escritas à mão).
 - **Seeds:** afinação nas seeds [0–19]; avaliação nas seeds [100–119], nunca usadas na afinação. Em cada jogo, o servidor e o agente usam a mesma seed.
 - **Spread:** média ± desvio padrão, mínimo e máximo em [20] seeds.
