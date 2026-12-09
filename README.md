@@ -87,9 +87,7 @@ Fill in before submitting.
 | Number | Name | E-mail |
 |---|---|---|
 |114098|Maria Lei|marialei@ua.pt|
-|113498|Sebastião Filipe|sebastiaofiliepe04@ua.pt |
-| | | |
-| | | |
+|113498|Sebastião Filipe|sebastiaofilipe04@ua.pt |
 
 - Group number:
 - Course and academic year:
