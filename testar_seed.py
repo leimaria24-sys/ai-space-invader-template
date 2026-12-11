@@ -5,10 +5,11 @@ import argparse
 import websockets
 from agents.dummy_agent import DummyAgent
 from agents.scripted_agent import ScriptedAgent
+from agents.heuristic_agent import HeuristicAgent
 
 logging.getLogger().setLevel(logging.WARNING) #esconde a mensagem de cada acao
 
-AGENTES = {"dummy": DummyAgent, "scripted": ScriptedAgent} #nome do agente e a sua classe
+AGENTES = {"dummy": DummyAgent, "scripted": ScriptedAgent, "heuristico": HeuristicAgent} #nome do agente e a sua classe
 
 async def jogar(classe, seed, uri, max_passos):
     agente = classe(server_uri=uri, seed=seed)
