@@ -93,24 +93,46 @@ Fill in before submitting.
 - Course and academic year:
 
 ## Agent Architecture
-Fill in: describe the agent your group built. Keep each answer short and concrete.
-
 ### 1. Overview
-- Type of agent (reactive, model-based, goal-based, utility-based, learning, hybrid) and why:
+- Type of agent (reactive, model-based, goal-based, utility-based, learning, hybrid) and why: **híbrido — reativo com parâmetros aprendidos.** Em cada frame decide apenas a partir do estado atual, com regras por prioridades (reativo); os parâmetros dessas regras são afinados automaticamente por otimização evolutiva nas seeds de treino (aprendizagem). Escolhemos esta abordagem porque é rápida o suficiente para decidir em cada frame (~33 ms), é interpretável (conseguimos explicar cada ação) e é viável no tempo do projeto, ao contrário de RL ou imitation learning.
+
+```mermaid
+flowchart LR
+    S["Estado do jogo<br/>player_x, aliens, valid_actions"] --> F["Features<br/>alvo escolhido<br/>aliens perigosos"]
+    F --> D{"Decisão por prioridades"}
+    D -->|"1. perigo"| A1["Fugir: WEST / EAST"]
+    D -->|"2. alvo alinhado"| A2["Disparar: shoot"]
+    D -->|"3. caso contrário"| A3["Andar para o alvo"]
+    P["Parâmetros θ<br/>dist_perigo, altura_perigo,<br/>peso_altura, margem_tiro"] -.-> F
+    P -.-> D
+    O["Otimização evolutiva<br/>nas seeds de treino 0–19"] -. ajusta θ .-> P
+```
+
+*Figura 1 — Arquitetura do agente heurístico (`agents/heuristic_agent.py`). Em cada frame, o estado é convertido em features (alvo e aliens perigosos), que alimentam uma decisão por prioridades: fugir, disparar ou reposicionar. Os parâmetros θ são afinados fora do jogo por otimização evolutiva nas seeds de treino.*
 
 ### 2. Perception
-- Which fields of the state does the agent use (`player_x`, `aliens`, `lasers`, `valid_actions`, ...)?
-- Derived features (distances, danger zones, predicted alien positions, ...):
+- Which fields of the state does the agent use: `player_x`, `aliens` (`x`, `y`, `is_diving`, `active`) e `valid_actions`.
+- Derived features:
+  - **alvo** — o alien vivo que minimiza `|x_alien − player_x| + peso_altura · y_alien` (com `peso_altura = 0` é o mais próximo na horizontal; valores maiores preferem aliens mais baixos);
+  - **aliens perigosos** — aliens vivos a mergulhar (`is_diving`) que já estão abaixo de `altura_perigo` e a menos de `dist_perigo` casas na horizontal.
 
 ### 3. Decision Making
-- Algorithm (rules, search, heuristics, evolved controller, ...):
-- Priorities when goals conflict (dodge, shoot, reposition):
+- Algorithm: regras por prioridades com 4 parâmetros afinados por otimização evolutiva.
+- Priorities when goals conflict: **1) fugir** de aliens perigosos (só os aliens a mergulhar tiram vidas); **2) disparar** se o alvo estiver alinhado; **3) reposicionar** em direção ao alvo. Fugir vem primeiro porque o agente scripted, que não foge, fazia pontos mas perdia as 3 vidas em ~13 s.
 
 ### 4. Actions
-- How the agent chooses between `move WEST`, `move EAST`, `shoot` and doing nothing:
+- How the agent chooses: se houver perigo, testa `move WEST` e `move EAST` (só se estiverem em `valid_actions`) e escolhe a que deixa a nave mais longe do alien perigoso mais próximo. Sem perigo: `shoot` se `|dx| ≤ margem_tiro` e o disparo estiver disponível (fora do cooldown); senão `move` na direção do alvo; se nenhuma ação fizer sentido, não faz nada.
 
 ### 5. Parameters and Training (if any)
-- Tuned or learned parameters, method, seed used (`--seed`):
+
+| Parâmetro | Significado | Search space | Valor inicial |
+|---|---|---|---|
+| `dist_perigo` | distância horizontal a partir da qual um alien a mergulhar é perigoso | [0.5, 4.0] | 1.5 |
+| `altura_perigo` | altura abaixo da qual um alien a mergulhar é perigoso | [1, 8] | 4.0 |
+| `peso_altura` | peso da altura na escolha do alvo | [0.0, 2.0] | 0.0 |
+| `margem_tiro` | diferença máxima em x para disparar | {0.5, 0.75, 1.0} | 0.5 |
+
+- Method: otimização evolutiva [detalhes depois do #9]; fitness = score médio nas seeds de treino 0–19; seeds de teste 100–119 nunca usadas na afinação.
 
 ### 6. Results
 | Seed | Waves cleared | Final score | Lives lost |
