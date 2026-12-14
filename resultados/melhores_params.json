@@ -1,0 +1,9 @@
+{
+  "params": {
+    "dist_perigo": 1.35,
+    "altura_perigo": 1.43,
+    "peso_altura": 1.07,
+    "margem_tiro": 1.0
+  },
+  "fitness_treino": 2365.0
+}
