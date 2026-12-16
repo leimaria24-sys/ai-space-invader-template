@@ -173,6 +173,7 @@ python3 -m agents.<your_agent>
 - **Spread:** média ± desvio padrão, mínimo e máximo em [20] seeds.
 - **Reproducibility check:** o dummy agent com a seed 42 foi corrido 3 vezes (servidor reiniciado e não reiniciado) e deu resultados idênticos (score 110, 1 onda limpa, 3 vidas perdidas, 853 estados recebidos). O servidor repete a mesma sequência de jogo para a mesma seed em cada jogo novo. Script: `testar_seed.py`.
 - **Environment:** Python 3.14.4 (Ubuntu em WSL); dependências em `pyproject.toml`; versões exatas em `requirements-lock.txt` (`ai-game-framework==1.3.1`, `numpy==2.5.5`, `websockets==17.4`).
+- **Data leakage:** não há pré-processamento ajustado aos dados. Os parâmetros do agente foram escolhidos apenas com as seeds de treino (0–19, `otimizar.py`); as seeds de teste (100–119) só foram usadas uma vez, na avaliação final (`avaliar.py`), e o agente não foi alterado depois disso. A seed 42, usada nos testes rápidos durante o desenvolvimento, não pertence a nenhum dos dois conjuntos.
 
 To reproduce:
 
@@ -188,8 +189,17 @@ To reproduce:
 
 [Figura 1 — diagrama da arquitetura do agente]
 [Figura 2 — comportamento do jogo]
-[Figura 3 — comparação com as baselines, com spread]
-[Figura 4 — learning curve / diagnóstico]
+![Figura 3 — Comparação com as baselines](figuras/fig3_comparacao.png)
+
+*Figura 3 — Distribuição do game score, das ondas limpas e das vidas perdidas nas 20 seeds de teste (100–119), para cada agente (boxplot: a linha laranja é a mediana, o triângulo verde a média, a caixa o intervalo interquartil e os círculos os outliers). Limite de 3000 estados por jogo, 30 fps.*
+
+O agente heurístico otimizado é claramente superior: o seu pior jogo (2120 pontos) é melhor do que o melhor jogo de qualquer outro agente (810), e as caixas não se sobrepõem. É também o mais consistente (desvio padrão de 88, contra 103–185 dos restantes). Cada escolha de design melhora o resultado: ir atrás dos aliens (scripted) aumenta o score face ao dummy mas reduz o tempo de sobrevivência; acrescentar a fuga (heurístico inicial) aumenta o score e a sobrevivência; e otimizar os parâmetros multiplica o score por 4,3. Nas vidas perdidas, os três primeiros agentes perdem sempre as 3 vidas antes do limite, enquanto o otimizado não perde nenhuma em 18 dos 20 jogos.
+
+![Figura 4 — Curva de aprendizagem](figuras/fig4_learning_curve.png)
+
+*Figura 4 — Evolução da fitness (score médio nas 20 seeds de treino) ao longo das 8 gerações do algoritmo evolutivo: melhor indivíduo, média da população e intervalo entre o pior e o melhor. A linha cinzenta é a fitness dos parâmetros iniciais e a linha verde o score médio do agente otimizado nas seeds de teste.*
+
+O melhor indivíduo estabiliza a partir da geração 3 (2365), quatro vezes acima dos parâmetros iniciais (574). A média da população sobe muito na geração 1, quando os indivíduos passam a ser mutações dos melhores, mas volta a descer depois da geração 3: alguns filhos, com mutações de 15% do intervalo, caem para perto de 500 pontos. Isto mostra que o desempenho é muito sensível a pequenas alterações nos parâmetros. O score nas seeds de teste (2327,5) é quase igual ao de treino, o que indica que os parâmetros generalizam para jogos nunca vistos.
 
 [o que funciona e porquê; onde falha e porquê; impacto das escolhas; limitações; próximos passos]
 
