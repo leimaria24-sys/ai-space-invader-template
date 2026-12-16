@@ -135,20 +135,39 @@ flowchart LR
 - Method: otimização evolutiva [detalhes depois do #9]; fitness = score médio nas seeds de treino 0–19; seeds de teste 100–119 nunca usadas na afinação.
 
 ### 6. Results
-| Seed | Waves cleared | Final score | Lives lost |
+Resumo nas 20 seeds de teste (100–119); resultados por seed em `resultados/avaliacao_teste.csv` e tabela completa na secção *Evaluation and Conclusion*.
+
+| Agente | Waves cleared | Final score | Lives lost |
 |---|---|---|---|
-| | | | |
+| dummy | 1.45 ± 0.60 | 207.0 ± 103.3 | 3.00 ± 0.00 |
+| scripted | 2.10 ± 0.72 | 367.5 ± 149.5 | 3.00 ± 0.00 |
+| heurístico (inicial) | 2.95 ± 1.00 | 536.5 ± 185.2 | 3.00 ± 0.00 |
+| **heurístico (otimizado)** | **10.00 ± 0.32** | **2327.5 ± 88.3** | **0.10 ± 0.31** |
 
 ### 7. Limitations and Future Work
--
+- Limiares de distância fixos, sem previsão de trajetória: falha com mergulhos rápidos no fim do jogo.
+- Orçamento de otimização pequeno (8 × 8) e possível ótimo local.
+- O limite de 3000 estados esconde a sobrevivência real do agente otimizado.
+- Detalhes nas secções *Limitações* e *Próximos passos*.
 
 ### 8. Run Instructions
 ```bash
-python3 -m agents.<your_agent>
+python3 -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements-lock.txt
+pip install -e .
+pip install matplotlib            # só para os gráficos
+
+# jogar com o agente final (num terminal: python3 -m server.server --seed 42)
+python3 -m agents.heuristic_agent --otimizado
+
+# reproduzir os resultados (cada script lança os seus próprios servidores)
+python3 otimizar.py               # otimização nas seeds de treino (~1h30)
+python3 avaliar.py                # avaliação nas seeds de teste (~7 min)
+python3 comportamento.py          # figura 2 e vidas perdidas (~7 min)
+python3 graficos.py               # figuras 3 e 4
 ```
-
-
----
+Os scripts usam um servidor por seed na porta `PORTA_BASE + seed`. Se alguma porta estiver ocupada (num dos nossos PCs Windows, a 8900 estava a ser usada por outro programa), basta mudar `PORTA_BASE` no início do script.
 
 ## FAA — Project 2
 
@@ -206,8 +225,41 @@ O agente heurístico otimizado é claramente superior: o seu pior jogo (2120 pon
 
 O melhor indivíduo estabiliza a partir da geração 3 (2365), quatro vezes acima dos parâmetros iniciais (574). A média da população sobe muito na geração 1, quando os indivíduos passam a ser mutações dos melhores, mas volta a descer depois da geração 3: alguns filhos, com mutações de 15% do intervalo, caem para perto de 500 pontos. Isto mostra que o desempenho é muito sensível a pequenas alterações nos parâmetros. O score nas seeds de teste (2327,5) é quase igual ao de treino, o que indica que os parâmetros generalizam para jogos nunca vistos.
 
+### O que funciona e porquê
+- **A fuga a aliens em mergulho é a ideia que mais pesa.** Só os aliens em mergulho tiram vidas; o scripted, que os ignora, faz pontos mas é o que morre mais cedo (675 ± 170 estados, contra 844 ± 239 do dummy). Acrescentar a fuga (heurístico inicial) aumenta o tempo de sobrevivência em 44% (975 ± 276) e o score em 46%.
+- **Os parâmetros importam mais do que as regras.** Com as mesmas regras, os parâmetros otimizados multiplicam o score por 4,3 (536,5 → 2327,5) e reduzem as vidas perdidas de 3,00 para 0,10. A otimização encontrou uma estratégia que não tínhamos previsto: fugir só no último momento (`altura_perigo = 1,43`, `dist_perigo = 1,35`), atacar primeiro os aliens mais baixos (`peso_altura = 1,07`), que são os próximos a mergulhar, e disparar com mais tolerância (`margem_tiro = 1,0`). Como consequência, a nave fica no centro do ecrã, onde tem saída para os dois lados (Figura 2).
+- **Os resultados generalizam.** O score do agente otimizado nas seeds de teste (2327,5) é quase igual ao das seeds de treino (2365), por isso os parâmetros não ficaram "decorados" para os jogos de treino.
+- **A diferença é robusta ao spread.** O pior jogo do agente otimizado (2120) é melhor do que o melhor jogo de qualquer outro agente (810), e é também o agente com menor desvio padrão (88).
+
+
 ### Onde e porquê falha
 O agente otimizado perdeu apenas 2 vidas nas 20 seeds de teste (`resultados/eventos_vidas.csv`): seed 107 aos ~46 s e seed 119 aos ~86 s. Os dois casos têm o mesmo padrão: no estado anterior à colisão, o alien a mergulhar já estava quase no chão (y ≈ 0,5), mas a ~1,6 casas na horizontal, acima do `dist_perigo` otimizado (1,35). Para o agente o alien não era perigoso, e não fugiu; no frame seguinte, o alien atingiu a nave. As duas falhas acontecem tarde no jogo, quando a velocidade dos mergulhos já aumentou. A causa é estrutural: o agente usa limiares de distância fixos e não prevê a trajetória dos aliens. A otimização escolheu um `dist_perigo` pequeno porque fugir menos deixa mais tempo para atacar, um compromisso que compensa quase sempre mas falha nos mergulhos mais rápidos.
+
+### Impacto das nossas escolhas
+| Escolha | Comparação | Efeito no score médio (teste) | Efeito na sobrevivência |
+|---|---|---|---|
+| Perseguir os aliens | dummy → scripted | 207,0 → 367,5 (+78%) | 844 → 675 estados (−20%) |
+| Acrescentar a fuga | scripted → heurístico inicial | 367,5 → 536,5 (+46%) | 675 → 975 estados (+44%) |
+| Otimizar os parâmetros | heurístico inicial → otimizado | 536,5 → 2327,5 (×4,3) | 975 → 3000 estados (limite) |
+
+Outras escolhas metodológicas com impacto:
+- **Limite de 3000 estados por jogo.** Sem ele, *lives lost* seria sempre 3, porque o jogo só acaba quando se perdem as 3 vidas. Com ele, esta métrica passa a distinguir o agente otimizado (0,10) dos restantes (3,00).
+- **30 fps fixos.** Testámos `--fps 300` para acelerar a otimização, mas os resultados mudaram (dummy, seed 42: 110 pontos e 3 vidas perdidas a 30 fps; 80 pontos e 0 vidas perdidas a 300 fps). Por isso mantivemos 30 fps e acelerámos correndo as seeds em paralelo, com um servidor por seed.
+- **Seeds de treino e de teste separadas** (0–19 e 100–119), o que permite afirmar que o resultado de teste não está inflacionado pela otimização.
+
+
+### Limitações
+- **Teto do limite de estados.** O agente otimizado chega sempre aos 3000 estados (100 s) sem perder o jogo, por isso não sabemos quanto tempo sobreviveria sem limite, e o seu score mede sobretudo a velocidade a que limpa ondas.
+- **Orçamento de otimização pequeno.** Só 8 indivíduos × 8 gerações (menos de 64 avaliações distintas). O melhor indivíduo da geração 0 já era aleatório (2279) e as mutações só o melhoraram até 2365, o que sugere que podemos ter ficado num ótimo local. O desempenho é também muito sensível aos parâmetros: a média da população desce para ~1500 depois da geração 3 (Figura 4).
+- **O agente não prevê trajetórias.** Usa limiares de distância fixos, e falha quando um alien em mergulho rápido se desloca na horizontal no fim da descida (as 2 vidas perdidas no teste).
+- **Experiências lentas.** O jogo corre em tempo real e os resultados dependem do `--fps`, por isso não é possível acelerar a simulação; cada avaliação de 20 seeds demora até 100 s, mesmo em paralelo.
+- **Avaliação em 20 seeds.** Chega para separar claramente os agentes, mas um intervalo de confiança mais apertado exigiria mais seeds.
+
+### Próximos passos
+- Avaliar com um limite de estados maior (ou sem limite), para medir a sobrevivência real do agente otimizado.
+- Estimar a velocidade dos aliens a partir de dois estados seguidos e fugir com base na posição prevista, ou fazer o `dist_perigo` crescer com a onda.
+- Aumentar o orçamento de otimização (população e gerações maiores, mutação decrescente ao longo das gerações) e usar uma fitness que penalize também as vidas perdidas.
+- Comparar com uma abordagem de reinforcement learning sobre o estado compacto, usando este agente como baseline.
 
 ### Issues
 [bugs, exploits ou regras injustas encontradas no template: descrição, passos para reproduzir, seed]
