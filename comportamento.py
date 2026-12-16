@@ -4,7 +4,6 @@ import json
 import logging
 import subprocess
 import sys
-import time
 import numpy as np
 import matplotlib
 matplotlib.use("Agg") #grava as figuras sem abrir janelas
@@ -17,7 +16,8 @@ from config import SEEDS_TESTE, MAX_PASSOS, FPS
 
 logging.getLogger().setLevel(logging.WARNING) #esconde a mensagem de cada acao
 
-PORTA_BASE = 8800 #o servidor da seed s fica na porta 8800 + s
+PORTA_BASE = 20000 #o servidor da seed s fica na porta 20000 + s
+HOST = "127.0.0.1" #no windows localhost as vezes tenta ipv6 primeiro
 
 with open("resultados/melhores_params.json") as f:
     PARAMS_OTIM = json.load(f)["params"]
@@ -40,8 +40,21 @@ def ligar_servidores():
     for s in SEEDS_TESTE:
         cmd = [sys.executable, "-m", "server.server", "--seed", str(s), "--port", str(PORTA_BASE + s), "--fps", str(FPS)]
         procs.append(subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
-    time.sleep(3) #tempo para os servidores arrancarem
     return procs
+
+async def esperar_servidores():
+    for s in SEEDS_TESTE:
+        for _ in range(120): #ate 60 segundos por servidor
+            try:
+                _, w = await asyncio.open_connection(HOST, PORTA_BASE + s)
+                w.close()
+                break
+            except OSError:
+                await asyncio.sleep(0.5)
+        else:
+            raise RuntimeError(f"o servidor da seed {s} nao arrancou")
+    await asyncio.sleep(2) #margem extra depois de todos responderem
+    print("servidores prontos")
 
 def evento(s, passo):
     px = s["player_x"]
@@ -52,7 +65,7 @@ def evento(s, passo):
     return {"passo": passo, "player_x": px, "alien_x": a["x"], "alien_y": a["y"], "n_mergulho": len(mergulho)}
 
 async def jogar(classe, params, seed):
-    uri = f"ws://localhost:{PORTA_BASE + seed}/ws"
+    uri = f"ws://{HOST}:{PORTA_BASE + seed}/ws"
     if params is None:
         agente = classe(server_uri=uri, seed=seed)
     else:
@@ -87,6 +100,7 @@ async def main():
     curvas = {}
     linhas = []
     try:
+        await esperar_servidores()
         for nome, classe, params in AGENTES:
             res = await asyncio.gather(*[jogar(classe, params, s) for s in SEEDS_TESTE])
             pos[nome] = [x for p, _, _ in res for x in p]
