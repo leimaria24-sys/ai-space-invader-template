@@ -188,7 +188,12 @@ To reproduce:
 [tabela de resultados: média ± dp, min/max, para o dummy, o scripted e o nosso agente]
 
 [Figura 1 — diagrama da arquitetura do agente]
-[Figura 2 — comportamento do jogo]
+![Figura 2 — Comportamento dos agentes](figuras/fig2_comportamento.png)
+
+*Figura 2 — Comportamento dos 4 agentes nas 20 seeds de teste (`comportamento.py`). Esquerda: fração do tempo de jogo que a nave passa em cada posição horizontal. Direita: vidas perdidas ao longo do tempo de jogo (média nas 20 seeds; 3000 estados = 100 s a 30 fps).*
+
+O dummy espalha-se por todo o ecrã, incluindo as extremidades. O scripted e o heurístico inicial concentram-se nas colunas dos aliens que perseguem. O agente otimizado passa a maior parte do tempo no centro (x = 4–6) e quase nunca nas extremidades, onde só teria uma direção de fuga. Este comportamento não está programado explicitamente: resulta dos parâmetros otimizados. Na perda de vidas, o scripted é o que morre mais cedo (primeira vida aos ~4 s), a fuga do heurístico inicial atrasa a primeira morte para ~9 s mas não evita as 3 mortes até ~47 s, e o agente otimizado perde apenas 2 vidas em 20 jogos de 100 s.
+
 ![Figura 3 — Comparação com as baselines](figuras/fig3_comparacao.png)
 
 *Figura 3 — Distribuição do game score, das ondas limpas e das vidas perdidas nas 20 seeds de teste (100–119), para cada agente (boxplot: a linha laranja é a mediana, o triângulo verde a média, a caixa o intervalo interquartil e os círculos os outliers). Limite de 3000 estados por jogo, 30 fps.*
@@ -201,7 +206,8 @@ O agente heurístico otimizado é claramente superior: o seu pior jogo (2120 pon
 
 O melhor indivíduo estabiliza a partir da geração 3 (2365), quatro vezes acima dos parâmetros iniciais (574). A média da população sobe muito na geração 1, quando os indivíduos passam a ser mutações dos melhores, mas volta a descer depois da geração 3: alguns filhos, com mutações de 15% do intervalo, caem para perto de 500 pontos. Isto mostra que o desempenho é muito sensível a pequenas alterações nos parâmetros. O score nas seeds de teste (2327,5) é quase igual ao de treino, o que indica que os parâmetros generalizam para jogos nunca vistos.
 
-[o que funciona e porquê; onde falha e porquê; impacto das escolhas; limitações; próximos passos]
+### Onde e porquê falha
+O agente otimizado perdeu apenas 2 vidas nas 20 seeds de teste (`resultados/eventos_vidas.csv`): seed 107 aos ~46 s e seed 119 aos ~86 s. Os dois casos têm o mesmo padrão: no estado anterior à colisão, o alien a mergulhar já estava quase no chão (y ≈ 0,5), mas a ~1,6 casas na horizontal, acima do `dist_perigo` otimizado (1,35). Para o agente o alien não era perigoso, e não fugiu; no frame seguinte, o alien atingiu a nave. As duas falhas acontecem tarde no jogo, quando a velocidade dos mergulhos já aumentou. A causa é estrutural: o agente usa limiares de distância fixos e não prevê a trajetória dos aliens. A otimização escolheu um `dist_perigo` pequeno porque fugir menos deixa mais tempo para atacar, um compromisso que compensa quase sempre mas falha nos mergulhos mais rápidos.
 
 ### Issues
 [bugs, exploits ou regras injustas encontradas no template: descrição, passos para reproduzir, seed]
