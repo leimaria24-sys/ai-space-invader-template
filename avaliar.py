@@ -15,7 +15,7 @@ from config import SEEDS_TESTE, MAX_PASSOS, FPS
 
 logging.getLogger().setLevel(logging.WARNING) #esconde a mensagem de cada acao
 
-PORTA_BASE = 8800 #o servidor da seed s fica na porta 8800 + s
+PORTA_BASE = 20000 #o servidor da seed s fica na porta 20000 + s
 
 with open("resultados/melhores_params.json") as f:
     PARAMS_OTIM = json.load(f)["params"] #parametros encontrados no otimizar.py
